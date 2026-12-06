@@ -7,6 +7,7 @@ import { AutopilotToggle } from "@/components/Growth/AutopilotToggle";
 import { GrowthPlanManager } from "@/components/Growth/GrowthPlanManager";
 import { OpportunityRadar } from "@/components/Growth/OpportunityRadar";
 import { LastIdeasRun } from "@/components/Growth/LastIdeasRun";
+import { WritingFailures } from "@/components/Growth/WritingFailures";
 import { DiscoveryProgress } from "@/components/Growth/DiscoveryProgress";
 import { SeoSettingsManager } from "@/components/Seo/SeoSettingsManager";
 import { getSeoDashboardData } from "@/src/server/services/seo/actions";
@@ -66,6 +67,7 @@ export default async function AutopilotPage({ params, searchParams }: {
         researchOn={data.seoReady}
         settingsHref={canManage ? `${base}?view=settings` : undefined}
       />
+      {active !== "ideas" && <WritingFailures items={data.items} ideasHref={`${base}?view=ideas`} />}
 
       {active === "settings" && settingsData ? (
         <SeoSettingsManager blogId={id} plan={settingsData.plan} credentials={settingsData.credentials} settings={settingsData.settings} languages={settingsData.languages} posts={settingsData.posts} canSpend={settingsData.canSpend} />

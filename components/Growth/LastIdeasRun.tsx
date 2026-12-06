@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
+import { aiErrorHint } from "@/lib/autopilot/ai-errors";
 
 type Run = { status: string; suggestionsAdded: number; warnings: string[]; error: string | null; createdAt: Date };
 
@@ -21,7 +22,7 @@ export function LastIdeasRun({ run, researchOn, settingsHref }: {
     return (
       <p className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-sm text-red-700 dark:text-red-300">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-        <span>The last ideas run on {date(run.createdAt)} failed: {run.error ?? "unknown error"}</span>
+        <span>The last ideas run on {date(run.createdAt)} failed: {aiErrorHint(run.error) ?? run.error ?? "unknown error"}</span>
       </p>
     );
   }

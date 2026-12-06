@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { aiErrorHint } from "@/lib/autopilot/ai-errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, LoaderCircle, Plus, Trash2 } from "lucide-react";
@@ -279,7 +280,7 @@ export function GrowthPlanManager({ blogId, items, defaultLanguage, aiReady, med
                     {item.notes && <p className="max-w-2xl whitespace-pre-wrap text-sm text-muted-foreground"><span className="font-medium text-foreground">Brief:</span> {item.notes}</p>}
                     <IdeaResearch item={item} />
                     <p className="text-xs text-muted-foreground">Writing: {generationText} · Publishing: {publicationText}</p>
-                    {(item.lastError || item.runs[0]?.error) && <p className="max-w-2xl text-sm text-destructive">{item.lastError || item.runs[0]?.error}</p>}
+                    {(item.lastError || item.runs[0]?.error) && <p className="max-w-2xl text-sm text-destructive">{aiErrorHint(item.lastError || item.runs[0]?.error) ?? item.lastError ?? item.runs[0]?.error}</p>}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {inProgress ? null : item.post ? (
