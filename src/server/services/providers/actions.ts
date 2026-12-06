@@ -83,6 +83,42 @@ export async function removeOpenAiKey() {
   } catch (error) { return { error: apiError(error).error }; }
 }
 
+const blogIdSchema = z.string().trim().min(1).max(128);
+
+/** Only the blog's owner sets its key, on any plan: the key is billed, so members never see or change it. */
+async function requireBlogOwner(blogId: unknown) {
+  const session = await getSession();
+  if (!session?.user?.id) throw new ApiError(401, "Sign in to manage providers");
+  const blog = await prisma.blog.findFirst({ where: { id: blogIdSchema.parse(blogId), deletedAt: null }, select: { id: true, userId: true } });
+  if (!blog || blog.userId !== session.user.id) throw new ApiError(403, "Only the blog owner can manage this blog's keys");
+  return blog;
+}
+
+/** Overrides the account's OpenAI key (or the plan's) for one blog. */
+export async function saveBlogOpenAiKey(blogId: unknown, input: unknown) {
+  try {
+    const blog = await requireBlogOwner(blogId);
+    const key = openAiKeySchema.parse(input);
+    try {
+      await new OpenAI({ apiKey: key, timeout: 15_000, maxRetries: 0 }).models.list();
+    } catch {
+      throw new ApiError(400, "OpenAI rejected this key. Check it and try again.");
+    }
+    await prisma.blog.update({ where: { id: blog.id }, data: { openaiApiKeyEncrypted: encryptProviderSecret(key), openaiKeyHint: hint(key) } });
+    revalidatePath("/dashboard", "layout");
+    return { success: true };
+  } catch (error) { return { error: apiError(error).error }; }
+}
+
+export async function removeBlogOpenAiKey(blogId: unknown) {
+  try {
+    const blog = await requireBlogOwner(blogId);
+    await prisma.blog.update({ where: { id: blog.id }, data: { openaiApiKeyEncrypted: null, openaiKeyHint: null } });
+    revalidatePath("/dashboard", "layout");
+    return { success: true };
+  } catch (error) { return { error: apiError(error).error }; }
+}
+
 export async function addDataForSeoConnection(input: unknown) {
   try {
     const user = await requireUser();

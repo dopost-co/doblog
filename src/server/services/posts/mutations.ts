@@ -10,7 +10,7 @@ import { forbiddenMessage, getBlogAccess } from "@/src/server/services/blogs/acc
 import { dashboardOperation, recordBlogId } from "@/src/server/services/content/dashboard";
 import { ApiError, apiError } from "@/lib/integrations/errors";
 import { createPostTranslation } from "@/src/server/services/translations/post-translation";
-import { resolveOpenAiAccess } from "@/src/server/services/providers/credentials";
+import { resolveBlogOpenAiAccess } from "@/src/server/services/providers/credentials";
 import type { PostStatus } from "@/lib/integrations/schemas";
 import { requestPublishSync } from "@/src/server/services/publishing/sync";
 
@@ -222,8 +222,8 @@ export async function syncPostTranslations(postId: string) {
       return { error: "No translations found to sync" };
     }
 
-    // Uses the blog owner's AI key (or the platform's for subscribers).
-    const translationService = new TranslationService(await resolveOpenAiAccess(currentPost.blog.userId), currentPost.blogId);
+    // The blog's own key if it has one, else the owner's (or the platform's for subscribers).
+    const translationService = new TranslationService(await resolveBlogOpenAiAccess(currentPost.blogId), currentPost.blogId);
 
     // Sync each translation (with error handling per translation)
     const syncResults = await Promise.allSettled(

@@ -64,7 +64,7 @@ export async function getGrowthDashboard(blogId: string) {
   const [blog, settings, items, coveredTopics, lastDiscoveryRun] = await Promise.all([
     prisma.blog.findFirst({
       where: { id: blogId, deletedAt: null },
-      select: { id: true, name: true, languages: true, autoSyncTranslations: true, user: { select: { plan: true, openaiApiKeyEncrypted: true } } },
+      select: { id: true, name: true, languages: true, autoSyncTranslations: true, openaiApiKeyEncrypted: true, user: { select: { plan: true, openaiApiKeyEncrypted: true } } },
     }),
     prisma.blogSeoSettings.findUnique({ where: { blogId } }),
     prisma.contentPlanItem.findMany({
@@ -99,7 +99,7 @@ export async function getGrowthDashboard(blogId: string) {
     })),
     coveredTopics,
     defaultLanguage: settings?.languageCode || blog.languages[0] || "en",
-    aiReady: blog.user.plan === "subscription" || !!blog.user.openaiApiKeyEncrypted,
+    aiReady: !!blog.openaiApiKeyEncrypted || blog.user.plan === "subscription" || !!blog.user.openaiApiKeyEncrypted,
     mediaReady: Boolean(R2_BUCKET_NAME && R2_PUBLIC_URL && process.env.R2_ENDPOINT),
     seoReady: Boolean(settings?.enabled),
     discovery: {

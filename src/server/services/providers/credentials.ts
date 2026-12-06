@@ -17,7 +17,7 @@ export async function getUserPlan(userId: string): Promise<Plan> {
   return isManagedPlan(user?.plan) ? "subscription" : "lifetime";
 }
 
-/** Who pays for a provider call: the platform (subscription) or the blog owner's own account (lifetime). */
+/** Who pays for a provider call: the platform (subscription) or a key the owner supplied (lifetime, or a blog's own key). */
 export type PaidBy = "platform" | "owner";
 export type OpenAiAccess = { apiKey: string; paidBy: PaidBy };
 
@@ -39,9 +39,11 @@ export async function resolveOpenAiAccess(ownerUserId: string): Promise<OpenAiAc
   return { apiKey: decryptSecret(user.openaiApiKeyEncrypted), paidBy: "owner" };
 }
 
+/** A blog's own key wins over the owner's account key and over the platform's. */
 export async function resolveBlogOpenAiAccess(blogId: string): Promise<OpenAiAccess> {
-  const blog = await prisma.blog.findUnique({ where: { id: blogId, deletedAt: null }, select: { userId: true } });
+  const blog = await prisma.blog.findUnique({ where: { id: blogId, deletedAt: null }, select: { userId: true, openaiApiKeyEncrypted: true } });
   if (!blog) throw new ApiError(404, "Blog not found");
+  if (blog.openaiApiKeyEncrypted) return { apiKey: decryptSecret(blog.openaiApiKeyEncrypted), paidBy: "owner" };
   return resolveOpenAiAccess(blog.userId);
 }
 

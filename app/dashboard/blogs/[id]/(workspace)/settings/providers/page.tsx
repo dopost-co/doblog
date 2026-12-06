@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/get-session";
 import { getBlogById } from "@/src/server/services/blogs/queries";
 import { getProviderSettings } from "@/src/server/services/providers/actions";
-import { ProvidersManager } from "@/components/ProviderKeys/ProvidersManager";
+import { BlogOpenAiKey, ProvidersManager } from "@/components/ProviderKeys/ProvidersManager";
 import { SettingsSectionHeader } from "@/components/SettingsNav/SettingsNav";
 
 export default async function BlogProvidersPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,6 +26,8 @@ export default async function BlogProvidersPage({ params }: { params: Promise<{ 
     <div className="space-y-6">
       <SettingsSectionHeader title="Providers" description="Shared by all your blogs." />
       <ProvidersManager settings={settings} />
+      <SettingsSectionHeader title="This blog" description="Bill this blog's AI work to a different OpenAI account." />
+      <BlogOpenAiKey blogId={id} hint={blog.openaiKeyHint ?? null} />
     </div>
   );
 }

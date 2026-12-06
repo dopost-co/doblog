@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { addDataForSeoConnection, removeOpenAiKey, saveOpenAiKey } from "@/src/server/services/providers/actions";
+import { addDataForSeoConnection, removeBlogOpenAiKey, removeOpenAiKey, saveBlogOpenAiKey, saveOpenAiKey } from "@/src/server/services/providers/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,13 +39,41 @@ export function ProvidersManager({ settings }: { settings: ProviderSettings }) {
   }
   return (
     <div className="divide-y rounded-lg border bg-card">
-      <OpenAiRow hint={settings.openai.hint} />
+      <OpenAiRow hint={settings.openai.hint} save={saveOpenAiKey} remove={removeOpenAiKey} />
       <DataForSeoRow connections={settings.dataForSeo} />
     </div>
   );
 }
 
-function OpenAiRow({ hint }: { hint: string | null }) {
+type KeyResult = { success?: boolean; error?: string };
+
+/**
+ * An OpenAI key for one blog. It takes priority over the account's key and the
+ * plan's, so one blog can bill its AI work to a different OpenAI account.
+ */
+export function BlogOpenAiKey({ blogId, hint }: { blogId: string; hint: string | null }) {
+  return (
+    <div className="divide-y rounded-lg border bg-card">
+      <OpenAiRow
+        hint={hint}
+        title="OpenAI for this blog"
+        idleDescription="Not set · uses your account's key or your plan's"
+        connectedPrefix="Overrides your account's key"
+        save={(key) => saveBlogOpenAiKey(blogId, key)}
+        remove={() => removeBlogOpenAiKey(blogId)}
+      />
+    </div>
+  );
+}
+
+function OpenAiRow({ hint, save: saveKey, remove: removeKey, title = "OpenAI", idleDescription = "Used for translations and AI features", connectedPrefix = "Connected" }: {
+  hint: string | null;
+  save: (key: string) => Promise<KeyResult>;
+  remove: () => Promise<KeyResult>;
+  title?: string;
+  idleDescription?: string;
+  connectedPrefix?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState("");
@@ -56,7 +84,7 @@ function OpenAiRow({ hint }: { hint: string | null }) {
     event.preventDefault();
     setError("");
     startTransition(async () => {
-      const result = await saveOpenAiKey(key);
+      const result = await saveKey(key);
       if (result.error) { setError(result.error); toast.error(result.error); return; }
       setOpen(false); setKey("");
       toast.success("OpenAI key saved");
@@ -65,10 +93,10 @@ function OpenAiRow({ hint }: { hint: string | null }) {
   }
 
   return (
-    <Row title="OpenAI" description={hint ? `Connected · ${hint}` : "Used for translations and AI features"}>
+    <Row title={title} description={hint ? `${connectedPrefix} · ${hint}` : idleDescription}>
       {hint && (
         <Button variant="ghost" size="sm" disabled={pending} onClick={() => startTransition(async () => {
-          const result = await removeOpenAiKey();
+          const result = await removeKey();
           if (result.error) { toast.error(result.error); return; }
           toast.success("OpenAI key removed");
           router.refresh();

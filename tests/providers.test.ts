@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ findUser: vi.fn(), findBlog: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUser }, blog: { findUnique: mocks.findBlog } } }));
 vi.mock("@/lib/crypto/secrets", () => ({ decryptSecret: (value: string) => `decrypted:${value}` }));
-import { resolveDataForSeoAccess, resolveOpenAiAccess } from "@/src/server/services/providers/credentials";
+import { resolveBlogOpenAiAccess, resolveDataForSeoAccess, resolveOpenAiAccess } from "@/src/server/services/providers/credentials";
 
 describe("provider credentials by plan", () => {
   beforeEach(() => {
@@ -24,6 +24,15 @@ describe("provider credentials by plan", () => {
   it("uses the platform key for subscribers", async () => {
     mocks.findUser.mockResolvedValue({ plan: "subscription", openaiApiKeyEncrypted: "enc" });
     await expect(resolveOpenAiAccess("u")).resolves.toEqual({ apiKey: "platform-openai", paidBy: "platform" });
+  });
+
+  it("uses a blog's own OpenAI key over the plan's, and falls back to the owner's account", async () => {
+    mocks.findUser.mockResolvedValue({ plan: "subscription", openaiApiKeyEncrypted: null });
+    mocks.findBlog.mockResolvedValue({ userId: "u", openaiApiKeyEncrypted: "blog-enc" });
+    await expect(resolveBlogOpenAiAccess("b")).resolves.toEqual({ apiKey: "decrypted:blog-enc", paidBy: "owner" });
+
+    mocks.findBlog.mockResolvedValue({ userId: "u", openaiApiKeyEncrypted: null });
+    await expect(resolveBlogOpenAiAccess("b")).resolves.toEqual({ apiKey: "platform-openai", paidBy: "platform" });
   });
 
   it("resolves DataForSEO from the blog's connection or the platform account", async () => {
